@@ -666,10 +666,20 @@ def produce_and_post() -> None:
     produce()
 
 
+def patrol() -> None:
+    """30분마다 도는 순찰: 게시 시각이면 올리고(이미 올렸으면 그냥 지나감), 남은 지시서를 처리한다.
+    GitHub 예약이 늦거나 빠져도 다음 순찰이 메운다."""
+    try:
+        post()
+    except Exception as e:
+        log(f"게시 시도 실패(다음 순찰 때 다시): {e}")
+    work("work")
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "selftest"
     {"produce": produce_and_post, "post": post, "refresh": refresh, "selftest": selftest,
      "skip": lambda: skip(sys.argv[2]),
      "rebuild": rebuild,
      "blog": lambda: blog_now(sys.argv[2] if len(sys.argv) > 2 else "cinepark"),
-     "work": lambda: work("work"), "blogwork": lambda: work("blogwork")}[cmd]()
+     "patrol": patrol, "work": lambda: work("work"), "blogwork": lambda: work("blogwork")}[cmd]()

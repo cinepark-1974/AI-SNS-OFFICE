@@ -9,10 +9,11 @@ on:
     - cron: "25 10 * * *"   # 19:25 KST  → 19:30 게시 (고양이)
     - cron: "25 12 * * *"   # 21:25 KST  → 21:30 게시 (여행)
     - cron: "0 23 * * 0"    # 월 08:00 KST  토큰 갱신
+    - cron: "10,40 0-13 * * *"  # 09:10~22:40 KST 30분마다 순찰: 늦거나 빠진 게시를 메우고 지시서 처리
   workflow_dispatch:
     inputs:
       command:
-        description: "selftest / produce / post / refresh / skip / work / blogwork"
+        description: "selftest / produce / post / patrol / refresh / skip / work / blogwork"
         required: true
         default: selftest
       arg:
@@ -55,6 +56,7 @@ jobs:
           case "${{ github.event.schedule }}" in
             "30 13 * * *") echo "cmd=produce" >> "$GITHUB_OUTPUT" ;;
             "0 23 * * 0")  echo "cmd=refresh" >> "$GITHUB_OUTPUT" ;;
+            "10,40 0-13 * * *") echo "cmd=patrol" >> "$GITHUB_OUTPUT" ;;
             "")            echo "cmd=${{ github.event.inputs.command }}" >> "$GITHUB_OUTPUT" ;;
             *)             echo "cmd=post" >> "$GITHUB_OUTPUT" ;;
           esac
