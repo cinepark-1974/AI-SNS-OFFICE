@@ -14,10 +14,22 @@ from .planner import parse_city_folder
 IMAGE_TYPES = ("image/jpeg", "image/png", "image/webp", "image/heic", "image/heif")  # 아이폰 HEIC 도 받음
 
 
+def _sa_info(raw: str) -> dict:
+    """비밀값 칸에 바깥 따옴표째 붙여 넣어도 읽히게, 따옴표를 벗기고 JSON 으로 읽는다."""
+    t = raw.strip()
+    for q in ("\'\'\'", '"""', "'", '"'):
+        if len(t) >= 2 * len(q) and t.startswith(q) and t.endswith(q):
+            t = t[len(q):-len(q)].strip()
+            break
+    if not t.startswith("{"):
+        raise ValueError("GOOGLE_SA_JSON 값이 { 로 시작하지 않습니다. 서비스 계정 JSON 파일 내용 전체를 넣어 주세요.")
+    return json.loads(t)
+
+
 def _service():
     from google.oauth2 import service_account
     from googleapiclient.discovery import build
-    info = json.loads(os.environ["GOOGLE_SA_JSON"])
+    info = _sa_info(os.environ["GOOGLE_SA_JSON"])
     creds = service_account.Credentials.from_service_account_info(
         info, scopes=["https://www.googleapis.com/auth/drive.readonly"])
     return build("drive", "v3", credentials=creds, cache_discovery=False)
