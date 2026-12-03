@@ -501,6 +501,26 @@ elif page == "Threads 데스크":
                             s = fresh_state()
                             R.publish_item(s, k)
                         st.rerun()
+                    with st.expander("직접 올리기 (그림 받기 · 올렸음 표시)"):
+                        st.caption("그림을 받아 Threads 앱에 직접 올린 뒤 '직접 올렸음'을 누르면, 오피스가 이 편을 게시된 것으로 기록하고 다시 올리지 않습니다.")
+                        try:
+                            from office import storage as _S
+                            st.download_button("그림 받기", _S.get_bytes(v["r2_key"]), file_name=f"{k}.png",
+                                               mime="image/png", key=f"dl_{k}_{ver}", icon=":material/download:")
+                        except Exception:
+                            st.caption("그림을 불러오지 못했습니다.")
+                        if st.button("직접 올렸음", key=f"m_{k}", icon=":material/done_all:"):
+                            s = fresh_state()
+                            it = s["queue"][k]
+                            if new.strip() and new.strip() != it["caption"]:
+                                it["caption"] = new.strip()
+                            it.update({"status": "posted", "posted_at": P.now_kst().isoformat(), "manual": True})
+                            s.setdefault("history", []).append({kk: it.get(kk) for kk in ("date", "slot", "kind", "breed", "scene", "city", "photo_id", "caption", "permalink")})
+                            if it.get("photo_id"):
+                                s.setdefault("used_photos", []).append(it["photo_id"])
+                            act(s, "channel", f"{k[-4:-2]}:{k[-2:]} Mr. MOON 직접 게시로 기록 — {it['caption']}", "done")
+                            save(s)
+                            st.rerun()
     with t2:
         for h in reversed(state.get("history", [])[-40:]):
             if h.get("permalink"):
