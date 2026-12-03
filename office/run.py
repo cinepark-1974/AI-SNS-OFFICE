@@ -43,19 +43,19 @@ def _state() -> dict:
 
 def _env_tag() -> str:
     import hashlib
-    return hashlib.sha256(os.environ.get("THREADS_ACCESS_TOKEN", "").strip().encode()).hexdigest()[:12]
+    return "v2:" + hashlib.sha256(os.environ.get("THREADS_ACCESS_TOKEN", "").strip().encode()).hexdigest()[:12]
 
 
 def _token(st: dict) -> str:
-    """갱신해 둔 토큰을 쓰되, 대표님이 GitHub Secrets 의 THREADS_ACCESS_TOKEN 을 새로 바꿔 넣었으면 그 새 토큰을 쓴다."""
+    """갱신해 둔 토큰은 '지금 GitHub 비밀값에서 갱신한 것'일 때만 쓴다. 표시가 없거나 다르면 버리고 비밀값을 쓴다."""
     env = os.environ.get("THREADS_ACCESS_TOKEN", "").strip()
-    if st.get("threads_token") and "threads_token_src" not in st:  # 예전 기록: 지금 비밀값을 기준으로 삼는다
-        st["threads_token_src"] = _env_tag()
     if st.get("threads_token") and st.get("threads_token_src") == _env_tag():
         return st["threads_token"]
-    if env and st.get("threads_token"):  # 비밀값이 바뀜 → 예전 갱신 토큰은 버린다
+    if env:
         st.pop("threads_token", None)
-    return st.get("threads_token") or env
+        st.pop("threads_token_src", None)
+        return env
+    return st.get("threads_token", "")
 
 
 def edit_kind(st: dict, e: dict) -> str:
