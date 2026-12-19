@@ -56,3 +56,21 @@ def publish_image(user_id: str, token: str, image_url: str, text: str, ai_label:
 def refresh(token: str) -> dict:
     return _check(requests.get("https://graph.threads.com/refresh_access_token", timeout=30,
                                params={"grant_type": "th_refresh_token", "access_token": token}))
+
+
+def recent_posts(user_id: str, token: str, limit: int = 100) -> list:
+    """최근 게시물 목록(id, permalink, timestamp). 최대 limit 개."""
+    out, url = [], f"{BASE}/{user_id}/threads"
+    params = {"fields": "id,permalink,timestamp,media_type", "limit": 50, "access_token": token}
+    while url and len(out) < limit:
+        d = _check(requests.get(url, params=params, timeout=30))
+        out += d.get("data", [])
+        url, params = (d.get("paging") or {}).get("next"), None
+    return out[:limit]
+
+
+def post_insights(media_id: str, token: str) -> dict:
+    """게시물 한 편의 조회·좋아요·답글 수. threads_manage_insights 권한이 필요하다."""
+    d = _check(requests.get(f"{BASE}/{media_id}/insights", timeout=30,
+                            params={"metric": "views,likes,replies,reposts", "access_token": token}))
+    return {m["name"]: (m.get("values") or [{}])[0].get("value", m.get("total_value", {}).get("value", 0)) for m in d.get("data", [])}

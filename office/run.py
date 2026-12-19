@@ -620,6 +620,40 @@ def skip(key: str) -> None:
     produce()
 
 
+def report() -> None:
+    """최근 게시물 성적표. 멘트·링크는 공개 로그에 남기지 않고 날짜·종류·장소/장면·숫자만 찍는다."""
+    from datetime import datetime, timedelta, timezone
+    from . import threads
+    st = _state()
+    tok = _token(st)
+    uid = os.environ.get("THREADS_USER_ID", "").strip() or threads.me(tok)["id"]
+    hist = {h.get("permalink"): h for h in st.get("history", []) if h.get("permalink")}
+    rows = []
+    for p in threads.recent_posts(uid, tok, 100):
+        h = hist.get(p.get("permalink"), {})
+        try:
+            ins = threads.post_insights(p["id"], tok)
+        except Exception as e:
+            log(f"✘ 인사이트 권한 없음 또는 오류: {e}")
+            return
+        t = datetime.strptime(p["timestamp"][:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc) + timedelta(hours=9)
+        kind = h.get("kind") or "직접"
+        what = h.get("city") or h.get("scene") or h.get("breed") or "-"
+        rows.append((t, kind, what, ins.get("views", 0), ins.get("likes", 0), ins.get("replies", 0)))
+    rows.sort()
+    log("날짜 시각 | 종류 | 장소/장면 | 조회 | 좋아요 | 답글")
+    for t, k, w, v, l, r in rows:
+        log(f"{t:%m-%d %H:%M} | {k} | {w} | {v} | {l} | {r}")
+    from collections import defaultdict
+    by = defaultdict(list)
+    for t, k, w, v, l, r in rows:
+        wk = (t - timedelta(days=t.weekday())).strftime("%m-%d 주")
+        by[(wk, k)].append(v)
+    log("주별·종류별 평균 조회")
+    for (wk, k), vs in sorted(by.items()):
+        log(f"{wk} | {k} | {len(vs)}편 | 평균 {sum(vs)//max(1,len(vs))} | 최고 {max(vs)}")
+
+
 def selftest() -> None:
     ok = True
 
@@ -678,7 +712,7 @@ def patrol() -> None:
 
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "selftest"
-    {"produce": produce_and_post, "post": post, "refresh": refresh, "selftest": selftest,
+    {"produce": produce_and_post, "post": post, "refresh": refresh, "selftest": selftest, "report": report,
      "skip": lambda: skip(sys.argv[2]),
      "rebuild": rebuild,
      "blog": lambda: blog_now(sys.argv[2] if len(sys.argv) > 2 else "cinepark"),
