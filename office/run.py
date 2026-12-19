@@ -529,15 +529,25 @@ def post() -> None:
     from . import storage, threads
     st = _state()
     now = P.now_kst()
-    cur = P.current_slot(CFG, now)
+    cur = P.current_slot(CFG, now, int(CFG.get("post_late_min", 30)))
     if not cur:
         log(f"{now:%H:%M} — 게시 시각이 아닙니다.")
         return
     key, slot, wait_min = cur
     item = st["queue"].get(key)
     if item and item.get("status") == "posted":
-        log(f"{key} 이미 게시됨: {item.get('permalink')}")
+        log(f"{key} 이미 게시됨")
         return
+    gap = int(CFG.get("min_gap_min", 120))
+    last = max((q.get("posted_at") or "" for q in st["queue"].values() if q.get("status") == "posted"), default="")
+    if last:
+        try:
+            ago = (now - dt.datetime.fromisoformat(last)).total_seconds() / 60
+            if ago < gap:
+                log(f"{key} 건너뜀 — 직전 게시가 {ago:.0f}분 전이라 몰아 올리지 않습니다.")
+                return
+        except (ValueError, TypeError):
+            pass
     if not item or item.get("status") != "ready":
         log(f"{key} 재고 없음 → 지금 만듭니다.")
         item = make_item(st, key, slot)

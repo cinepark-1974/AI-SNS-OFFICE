@@ -11,6 +11,8 @@ slots:
   - { time: "19:30", kind: cat }
   - { time: "21:30", kind: travel }   # 화요일 21~24시·월요일 18~21시가 조회 최다(인사이트 11/15)
 
+post_late_min: 30        # 예약 시각보다 30분 넘게 늦으면 그 편은 건너뛴다(엉뚱한 시각 게시 방지)
+min_gap_min: 120         # 직전 게시 후 2시간 안에는 다음 편을 올리지 않는다(몰아 올리기 방지)
 threads_ai_label: true     # 자동 게시에 Threads 'AI content' 표시를 붙인다(대표님이 직접 올릴 때와 같게)
 stock_days: 3            # 미리 만들어 둘 날짜 수
 daily_image_limit: 12    # 하루 이미지 생성 상한 (비용 보호, high 기준 약 0.6달러)
