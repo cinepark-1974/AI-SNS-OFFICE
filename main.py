@@ -489,7 +489,8 @@ elif page == "Threads 데스크":
                             s["queue"][k]["status"] = "skipped"
                             if s["queue"][k].get("photo_id"):
                                 s.setdefault("skipped_photos", []).append(s["queue"][k]["photo_id"])
-                            slot = next(sl for sl in R.CFG["slots"] if sl["time"].replace(":", "") == k[-4:])
+                            slot = next((sl for sl in R.CFG["slots"] if sl["time"].replace(":", "") == k[-4:]),
+                                        {"time": f"{k[-4:-2]}:{k[-2:]}", "kind": s["queue"][k].get("kind", "cat")})
                             s["queue"][k] = R.make_item(s, k, slot)
                             save(s)
                         st.rerun()

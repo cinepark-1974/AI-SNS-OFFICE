@@ -463,7 +463,8 @@ def _do_job(job: dict) -> str:
         st["queue"][key]["status"] = "skipped"
         if st["queue"][key].get("photo_id"):  # 뺀 여행 원본은 다시 배정하지 않는다
             st.setdefault("skipped_photos", []).append(st["queue"][key]["photo_id"])
-        slot = next(x for x in CFG["slots"] if x["time"].replace(":", "") == key[-4:])
+        slot = next((x for x in CFG["slots"] if x["time"].replace(":", "") == key[-4:]),
+                    {"time": f"{key[-4:-2]}:{key[-2:]}", "kind": st["queue"][key].get("kind", "cat")})
         act(st, "shiho", f"지시서: {key} 다시 만들기 → 이미지·작가 담당", "done")
         st["queue"][key] = make_item(st, key, slot)
         storage.save_state(st)
