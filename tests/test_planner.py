@@ -14,19 +14,21 @@ KST = P.KST
 class TestPlanner(unittest.TestCase):
     def test_slots(self):
         keys = P.upcoming_slot_keys(CFG, dt.date(2026, 11, 5), 3)
-        self.assertEqual(len(keys), 15)
-        self.assertEqual(keys[0][0], "2026-11-05_0930")
-        self.assertEqual([s["kind"] for _, s in keys[:4]], ["travel", "cat", "travel", "cat"])
+        self.assertEqual(len(keys), 3 * len(CFG["slots"]))
+        self.assertEqual(keys[0][0], "2026-11-05_" + CFG["slots"][0]["time"].replace(":", ""))
+        self.assertEqual([s["kind"] for _, s in keys[:len(CFG["slots"])]], [s["kind"] for s in CFG["slots"]])
 
     def test_current_slot_early_and_late(self):
-        early = dt.datetime(2026, 11, 5, 9, 10, tzinfo=KST)   # GitHub 09:10 실행
+        early = dt.datetime(2026, 11, 5, 12, 10, tzinfo=KST)   # 12:10 실행
         key, slot, wait = P.current_slot(CFG, early)
-        self.assertEqual(key, "2026-11-05_0930")
+        self.assertEqual(key, "2026-11-05_1230")
         self.assertAlmostEqual(wait, 20)
-        late = dt.datetime(2026, 11, 5, 13, 40, tzinfo=KST)   # 70분 지연
-        key, slot, wait = P.current_slot(CFG, late)
+        late = dt.datetime(2026, 11, 5, 12, 50, tzinfo=KST)   # 20분 지연: 허용
+        key, slot, wait = P.current_slot(CFG, late, CFG["post_late_min"])
         self.assertEqual(key, "2026-11-05_1230")
         self.assertLess(wait, 0)
+        # 50분 지연: 건너뜀
+        self.assertIsNone(P.current_slot(CFG, dt.datetime(2026, 11, 5, 13, 20, tzinfo=KST), CFG["post_late_min"]))
         self.assertIsNone(P.current_slot(CFG, dt.datetime(2026, 11, 5, 23, 45, tzinfo=KST)))
 
     def test_cat_no_repeat_breed_and_pair(self):
